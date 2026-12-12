@@ -78,10 +78,7 @@
     async function connectBLE() {
       try {
         const device = await navigator.bluetooth.requestDevice({
-          filters: [
-            { namePrefix: "ESP32 TV" },
-            { services: [SERVICE_UUID] }
-          ],
+          acceptAllDevices: true,
           optionalServices: [SERVICE_UUID]
         });
         const server = await device.gatt.connect();
@@ -89,7 +86,7 @@
         bridgeChar = await service.getCharacteristic(CHAR_UUID);
 
         const btn = document.getElementById("connectBtn");
-        btn.textContent = "Connected: " + device.name;
+        btn.textContent = "Connected: " + (device.name || "ESP32 TV Keyboard");
         btn.classList.add("connected");
 
         device.addEventListener("gattserverdisconnected", () => {
