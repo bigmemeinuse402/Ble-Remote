@@ -100,11 +100,14 @@
     }
 
     async function sendCmd(cmd) {
-      if (!bridgeChar) return;
+      if (!bridgeChar) {
+        alert("Not connected to ESP32!");
+        return;
+      }
       try {
-        await bridgeChar.writeValueWithoutResponse(encoder.encode(cmd));
+        await bridgeChar.writeValueWithResponse(encoder.encode(cmd));
       } catch (e) {
-        console.error(e);
+        alert("Send Error: " + e);
       }
     }
 
