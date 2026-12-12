@@ -3,29 +3,30 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>LG TV BLE Keyboard Remote</title>
+  <title>LG TV Hybrid BLE + IR Remote</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0; padding: 16px; background: #111318; color: #f1f3f5;
       font-family: system-ui, -apple-system, sans-serif;
-      display: flex; flex-direction: column; align-items: center; gap: 16px;
+      display: flex; flex-direction: column; align-items: center; gap: 14px;
     }
     button {
       background: #1e222b; color: #fff; border: 1px solid #2e3440;
       border-radius: 14px; font-size: 16px; font-weight: 600;
-      padding: 16px; cursor: pointer; touch-action: manipulation;
+      padding: 15px; cursor: pointer; touch-action: manipulation;
     }
     button:active { background: #3b82f6; border-color: #60a5fa; transform: scale(0.97); }
     #connectBtn { width: 100%; max-width: 360px; background: #2563eb; border: none; }
     #connectBtn.connected { background: #16a34a; }
+    .power-btn { background: #991b1b; border-color: #dc2626; }
     .row { display: flex; gap: 10px; width: 100%; max-width: 360px; }
     .row button { flex: 1; }
     .dpad {
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
-      width: 100%; max-width: 300px; margin: 4px 0;
+      width: 100%; max-width: 300px; margin: 2px 0;
     }
-    .dpad button { height: 74px; font-size: 20px; }
+    .dpad button { height: 72px; font-size: 20px; }
     .ok-btn { background: #2b313e; border-color: #4b5563; }
     .text-box {
       display: flex; gap: 8px; width: 100%; max-width: 360px;
@@ -38,6 +39,11 @@
 </head>
 <body>
   <button id="connectBtn" onclick="connectBLE()">Connect to ESP32 TV Keyboard</button>
+
+  <div class="row">
+    <button class="power-btn" onclick="sendCmd('POWER')">⏻ Power</button>
+    <button onclick="sendCmd('INPUT')">📺 Input</button>
+  </div>
 
   <div class="text-box">
     <input type="text" id="textInput" placeholder="Type text to TV..." />
@@ -69,6 +75,11 @@
     <button onclick="sendCmd('VOL_UP')">🔊 Vol +</button>
   </div>
 
+  <div class="row">
+    <button onclick="sendCmd('CH_DN')">CH -</button>
+    <button onclick="sendCmd('CH_UP')">CH +</button>
+  </div>
+
   <script>
     const SERVICE_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
     const CHAR_UUID    = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
@@ -78,7 +89,10 @@
     async function connectBLE() {
       try {
         const device = await navigator.bluetooth.requestDevice({
-          acceptAllDevices: true,
+          filters: [
+            { namePrefix: "ESP32" },
+            { services: [SERVICE_UUID] }
+          ],
           optionalServices: [SERVICE_UUID]
         });
         const server = await device.gatt.connect();
@@ -105,7 +119,12 @@
         return;
       }
       try {
-        await bridgeChar.writeValueWithResponse(encoder.encode(cmd));
+        const data = encoder.encode(cmd);
+        if (bridgeChar.properties.write) {
+          await bridgeChar.writeValueWithResponse(data);
+        } else {
+          await bridgeChar.writeValueWithoutResponse(data);
+        }
       } catch (e) {
         alert("Send Error: " + e);
       }
